@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient'
 import './App.css'
 
@@ -9,7 +9,7 @@ const SAMPLE_FAQS = [
     question: 'Where is my order #SH-1042?',
     summary: 'Check estimated delivery and tracking status.',
     answer:
-      'Demo update for order #SH-1042: Your fictional parcel is out for delivery today between 2:00 PM and 5:00 PM.',
+      'Demo update for order #SH-1042: Your fictional parcel is out for delivery today between 2:00 PM and 5:00 PM with courier SwiftDemo.',
   },
   {
     id: 'returns',
@@ -25,7 +25,55 @@ const SAMPLE_FAQS = [
     question: 'When is support available?',
     summary: 'View sample customer care hours.',
     answer:
-      'Demo support hours: Monday to Saturday, 9:00 AM to 6:00 PM IST. Messages sent outside these hours receive a reply the next morning.',
+      "Demo support hours: Monday to Saturday, 9:00 AM to 6:00 PM IST. Holiday hours on New Year's Eve run until 4:00 PM IST.",
+  },
+  {
+    id: 'billing',
+    category: 'Billing',
+    question: 'How do I download my invoice?',
+    summary: 'Get a copy of your sample payment receipt.',
+    answer:
+      'Demo billing help: Open your fictional Order History tab, select order #SH-1042, and click "Download Invoice (PDF)". No real charges are shown here.',
+  },
+  {
+    id: 'shipping',
+    category: 'Shipping',
+    question: 'Do you offer express delivery?',
+    summary: 'Compare standard and next-day demo shipping.',
+    answer:
+      'Demo shipping options: Standard delivery takes 3–5 business days (free over ₹999). Express Next-Day Demo delivery is available for ₹149 in metro cities.',
+  },
+  {
+    id: 'account',
+    category: 'Account',
+    question: 'How do I update my email address?',
+    summary: 'Manage your fictional profile contact info.',
+    answer:
+      'Demo account note: In a full app, you would verify your new email in Profile Settings. For this classroom demo, no real accounts or passwords are stored.',
+  },
+  {
+    id: 'warranty',
+    category: 'Warranty',
+    question: 'What does the product warranty cover?',
+    summary: 'Learn about our 1-year sample protection plan.',
+    answer:
+      'Demo warranty: Sample electronics include a 12-month limited warranty covering manufacturing defects, excluding accidental drops or water damage.',
+  },
+  {
+    id: 'gift-cards',
+    category: 'Gifts',
+    question: 'How do I redeem a gift card?',
+    summary: 'Apply fictional holiday voucher codes at checkout.',
+    answer:
+      'Demo gift card tip: Enter sample code NY2027-DEMO at checkout to simulate a ₹500 holiday credit. Gift card balances are fictional for this demo.',
+  },
+  {
+    id: 'escalation',
+    category: 'Support',
+    question: 'Can I talk to a human agent?',
+    summary: 'See how live handoff works in a real app.',
+    answer:
+      'Demo support note: In a production app, clicking "Talk to Agent" creates a support ticket. During this classroom demo, try clicking any FAQ card for instant sample answers!',
   },
 ]
 
@@ -33,44 +81,155 @@ const INITIAL_MESSAGES = [
   {
     id: 1,
     sender: 'support',
-    text: 'Hi! Welcome to Sahaay, your sample customer-support helper. Click an FAQ card above or type a message below to try it out.',
+    text: 'Hi Rahul! Welcome to Sahaay, your modern customer-support demo. All data shown here is fictional sample data.',
   },
   {
     id: 2,
     sender: 'user',
-    text: 'Can I ask about a fictional order?',
+    text: 'Can I check express delivery and holiday hours?',
   },
   {
     id: 3,
     sender: 'support',
-    text: 'Yes! All replies here use pre-written demo data only—no real orders, accounts, or live AI calls.',
+    text: 'Of course! Try clicking the Shipping or Hours cards above, or ask about "billing", "warranty", "gift card", or "order".',
   },
+  {
+    id: 4,
+    sender: 'support',
+    text: 'Tip: Click the Rahul button in the top-right corner for a little New Year surprise! 🎉',
+  },
+]
+
+const CONFETTI_COLORS = [
+  '#fbbf24',
+  '#f472b6',
+  '#2dd4bf',
+  '#818cf8',
+  '#f87171',
+  '#4ade80',
+  '#fde047',
+  '#ffffff',
 ]
 
 function getDemoReply(message, faqs) {
   const lower = message.toLowerCase()
-
-  const orderFaq = faqs.find((faq) => faq.id === 'order') || SAMPLE_FAQS[0]
-  const returnsFaq = faqs.find((faq) => faq.id === 'returns') || SAMPLE_FAQS[1]
-  const hoursFaq = faqs.find((faq) => faq.id === 'hours') || SAMPLE_FAQS[2]
+  const findById = (id) =>
+    faqs.find((faq) => faq.id === id) || SAMPLE_FAQS.find((faq) => faq.id === id)
 
   if (lower.includes('order') || lower.includes('track') || lower.includes('sh-1042')) {
-    return orderFaq.answer
+    return findById('order').answer
   }
-
   if (lower.includes('return') || lower.includes('refund') || lower.includes('exchange')) {
-    return returnsFaq.answer
+    return findById('returns').answer
+  }
+  if (lower.includes('hour') || lower.includes('time') || lower.includes('open') || lower.includes('holiday')) {
+    return findById('hours').answer
+  }
+  if (lower.includes('invoice') || lower.includes('bill') || lower.includes('receipt') || lower.includes('pay')) {
+    return findById('billing').answer
+  }
+  if (lower.includes('ship') || lower.includes('express') || lower.includes('deliver')) {
+    return findById('shipping').answer
+  }
+  if (lower.includes('email') || lower.includes('account') || lower.includes('profile')) {
+    return findById('account').answer
+  }
+  if (lower.includes('warranty') || lower.includes('guarantee') || lower.includes('repair')) {
+    return findById('warranty').answer
+  }
+  if (lower.includes('gift') || lower.includes('card') || lower.includes('voucher') || lower.includes('promo')) {
+    return findById('gift-cards').answer
+  }
+  if (lower.includes('human') || lower.includes('agent') || lower.includes('person') || lower.includes('help')) {
+    return findById('escalation').answer
+  }
+  if (lower.includes('new year') || lower.includes('rahul') || lower.includes('party')) {
+    return 'Happy New Year, Rahul! 🎉 Click the Rahul button in the top-right corner to launch the confetti celebration!'
   }
 
-  if (lower.includes('hour') || lower.includes('time') || lower.includes('open') || lower.includes('available')) {
-    return hoursFaq.answer
-  }
+  return 'Thanks for trying Sahaay! Try asking about "order", "return", "hours", "billing", "shipping", "warranty", "gift card", or "agent".'
+}
 
-  return 'Thanks for trying Sahaay! This is a classroom demo with pre-written replies, so try asking about "order", "return", or "hours".'
+function ConfettiCanvas({ burstKey }) {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    if (!burstKey) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let animationId = 0
+    const width = (canvas.width = window.innerWidth)
+    const height = (canvas.height = window.innerHeight)
+
+    const pieces = Array.from({ length: 160 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * -height * 0.6 - 20,
+      w: 6 + Math.random() * 8,
+      h: 4 + Math.random() * 6,
+      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+      vx: (Math.random() - 0.5) * 3.5,
+      vy: 2.6 + Math.random() * 4.2,
+      rotation: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.22,
+      shape: Math.random() > 0.35 ? 'rect' : 'circle',
+      opacity: 1,
+    }))
+
+    const start = performance.now()
+    const duration = 5200
+
+    function frame(now) {
+      const elapsed = now - start
+      ctx.clearRect(0, 0, width, height)
+
+      for (const p of pieces) {
+        p.x += p.vx
+        p.y += p.vy
+        p.vy += 0.03
+        p.rotation += p.vr
+        if (elapsed > duration - 1200) {
+          p.opacity = Math.max(0, (duration - elapsed) / 1200)
+        }
+
+        ctx.save()
+        ctx.globalAlpha = p.opacity
+        ctx.translate(p.x, p.y)
+        ctx.rotate(p.rotation)
+        ctx.fillStyle = p.color
+        if (p.shape === 'rect') {
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
+        } else {
+          ctx.beginPath()
+          ctx.arc(0, 0, p.h / 2, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.restore()
+      }
+
+      if (elapsed < duration) {
+        animationId = requestAnimationFrame(frame)
+      } else {
+        ctx.clearRect(0, 0, width, height)
+      }
+    }
+
+    animationId = requestAnimationFrame(frame)
+
+    return () => {
+      cancelAnimationFrame(animationId)
+      ctx.clearRect(0, 0, width, height)
+    }
+  }, [burstKey])
+
+  return <canvas ref={canvasRef} className="confetti-canvas" aria-hidden="true" />
 }
 
 function App() {
   const [faqs, setFaqs] = useState(SAMPLE_FAQS)
+  const [selectedCategory, setSelectedCategory] = useState('All')
   const [messages, setMessages] = useState(INITIAL_MESSAGES)
   const [inputValue, setInputValue] = useState('')
   const [dbStatus, setDbStatus] = useState(
@@ -78,6 +237,22 @@ function App() {
   )
   const [statusMessage, setStatusMessage] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const [showCelebration, setShowCelebration] = useState(false)
+  const [confettiBurst, setConfettiBurst] = useState(0)
+  const messagesEndRef = useRef(null)
+
+  const categories = useMemo(
+    () => ['All', ...new Set(faqs.map((faq) => faq.category))],
+    [faqs]
+  )
+
+  const filteredFaqs = useMemo(
+    () =>
+      selectedCategory === 'All'
+        ? faqs
+        : faqs.filter((faq) => faq.category === selectedCategory),
+    [faqs, selectedCategory]
+  )
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return
@@ -128,6 +303,15 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [messages.length])
+
+  function triggerNewYearCelebration() {
+    setShowCelebration(true)
+    setConfettiBurst((count) => count + 1)
+  }
+
   async function addMessagePair(userText, replyText) {
     const baseId = Date.now()
     const localPair = [
@@ -153,7 +337,9 @@ function App() {
     setIsSaving(false)
 
     if (error) {
-      setStatusMessage(`Message shown locally, but could not save to Supabase: ${error.message}`)
+      setStatusMessage(
+        `Message shown locally, but could not save to Supabase: ${error.message}`
+      )
       return
     }
 
@@ -187,6 +373,50 @@ function App() {
 
   return (
     <div className="page">
+      <ConfettiCanvas burstKey={confettiBurst} />
+
+      {showCelebration && (
+        <div
+          className="holiday-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="holiday-title"
+          onClick={() => setShowCelebration(false)}
+        >
+          <div
+            className="holiday-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="holiday-emojis" aria-hidden="true">
+              🎉 ✨ 🥂 🎊
+            </div>
+            <h2 id="holiday-title" className="holiday-title">
+              Happy New Year, Rahul!
+            </h2>
+            <p className="holiday-subtitle">
+              Wishing you a joyful holiday season and an incredible year ahead
+              filled with exciting builds and great memories.
+            </p>
+            <div className="holiday-actions">
+              <button
+                type="button"
+                className="holiday-btn primary"
+                onClick={triggerNewYearCelebration}
+              >
+                More confetti!
+              </button>
+              <button
+                type="button"
+                className="holiday-btn secondary"
+                onClick={() => setShowCelebration(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
@@ -195,7 +425,7 @@ function App() {
             </div>
             <div>
               <div className="brand-name">Sahaay</div>
-              <div className="brand-tagline">Customer Support Demo</div>
+              <div className="brand-tagline">Customer Support Studio</div>
             </div>
           </div>
 
@@ -203,21 +433,35 @@ function App() {
             <span
               className={`status-badge ${dbStatus === 'connected' ? 'connected' : ''}`}
             >
+              <span className="status-dot" aria-hidden="true" />
               {badgeLabel}
             </span>
             <span className="demo-badge" aria-label="This site uses demo data only">
               Demo data
             </span>
+            <button
+              type="button"
+              className="rahul-button"
+              onClick={triggerNewYearCelebration}
+              aria-label="Celebrate Happy New Year, Rahul"
+            >
+              <span aria-hidden="true">🎉</span>
+              Rahul
+            </button>
           </div>
         </div>
       </header>
 
       <main className="container">
         <section className="hero">
-          <h1>Friendly support, ready to explore.</h1>
+          <span className="hero-pill">
+            ✨ Holiday Edition · Fictional Classroom Demo
+          </span>
+          <h1>Friendly support, sleek &amp; ready to explore.</h1>
           <p>
-            Sahaay is a small classroom demo of a customer-support home page. Every
-            question, order number, and reply below is fictional sample data.
+            Browse nine synthetic customer-support examples, filter by category,
+            or chat with Sahaay below. Tap <strong>Rahul</strong> in the top-right
+            corner anytime for a New Year celebration.
           </p>
         </section>
 
@@ -237,11 +481,32 @@ function App() {
         )}
 
         <section aria-labelledby="faq-heading">
-          <h2 id="faq-heading" className="section-title">
-            Popular questions
-          </h2>
+          <div className="section-header">
+            <h2 id="faq-heading" className="section-title">
+              Popular questions
+            </h2>
+            <span className="section-count">
+              Showing {filteredFaqs.length} of {faqs.length} examples
+            </span>
+          </div>
+
+          <div className="filter-row" role="tablist" aria-label="Filter FAQs by category">
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === category}
+                className={`filter-pill ${selectedCategory === category ? 'active' : ''}`}
+                onClick={() => setSelectedCategory(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
           <div className="faq-grid">
-            {faqs.map((faq) => (
+            {filteredFaqs.map((faq) => (
               <button
                 key={faq.id}
                 type="button"
@@ -282,13 +547,14 @@ function App() {
                 </div>
               </div>
             ))}
+            <div ref={messagesEndRef} />
           </div>
 
           <form className="chat-form" onSubmit={handleSubmit}>
             <input
               type="text"
               className="chat-input"
-              placeholder="Ask about an order, return, or support hours..."
+              placeholder="Ask about an order, billing, shipping, warranty, gift card..."
               value={inputValue}
               onChange={(event) => setInputValue(event.target.value)}
               aria-label="Type your message"
